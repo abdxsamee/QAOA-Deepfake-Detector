@@ -1,0 +1,6 @@
+# Install into the existing Stage 2.4 virtual environment
+-r requirements.txt
+# PyTorch installation depends on CPU/CUDA; see https://pytorch.org/get-started/locally/
+torch>=2.2
+torchvision>=0.17
+imagehash>=4.3

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Image Forensics Research Lab</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            background: #f3f5fa; color: #172033;
+            font: 15px Arial, sans-serif;
+        }
+        .panel {
+            background: #fff; border: 1px solid #e1e6ef;
+            border-radius: 14px; padding: 36px;
+            max-width: 560px; width: 92%; text-align: center;
+        }
+        h1 { margin: 0 0 8px; }
+        .muted { color: #64748b; line-height: 1.5; margin-bottom: 26px; }
+        .choice {
+            display: block; padding: 18px; margin: 14px 0;
+            border-radius: 10px; color: #fff; text-decoration: none;
+            font-size: 17px; font-weight: bold;
+            transition: transform .15s;
+        }
+        .choice:hover { transform: translateY(-2px); }
+        .choice small { display: block; font-weight: normal; margin-top: 5px; opacity: .85; }
+        .normal   { background: #475569; }
+        .incerest { background: #254fc7; }
+    </style>
+</head>
+<body>
+    <div class="panel">
+        <h1>Image Forensics Research Lab</h1>
+        <p class="muted">Choose which pipeline you want to work with.</p>
+
+        <a class="choice normal" href="{% url 'nondeep:analyze_image' %}">
+            1. Normal
+            <small>Without QAOA · classical only</small>
+        </a>
+
+        <a class="choice incerest" href="{% url 'resnet_image_upload' %}">
+            2. InceRestV1
+            <small>With QAOA · quantum feature selection</small>
+        </a>
+    </div>
+</body>
+</html>

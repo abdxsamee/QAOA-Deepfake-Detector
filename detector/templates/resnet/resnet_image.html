@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepfake Detector</title>
+<style>
+  :root {
+    --bg: #0e1220; --panel: #171c2f; --panel2: #1f2540; --line: #2b3254;
+    --text: #e8ebf7; --muted: #9aa3c7; --accent: #7c8cff;
+    --real: #34d399; --fake: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: radial-gradient(1200px 600px at 70% -10%, #1b2250 0%, var(--bg) 60%);
+    color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; justify-content: center; padding: 40px 16px;
+  }
+  main { width: 100%; max-width: 720px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 28px; font-size: .95rem; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+  .drop {
+    display: block; border: 2px dashed var(--line); border-radius: 14px; padding: 36px 16px; text-align: center;
+    cursor: pointer; transition: border-color .15s, background .15s; background: var(--panel2);
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: #232a4b; }
+  .drop strong { display: block; margin-bottom: 4px; }
+  .drop span { color: var(--muted); font-size: .9rem; }
+  .drop img { max-width: 100%; max-height: 280px; border-radius: 10px; display: none; margin: 0 auto 12px; }
+  input[type=file] { display: none; }
+  button {
+    margin-top: 16px; width: 100%; padding: 13px; border: 0; border-radius: 12px; font-size: 1rem; font-weight: 600;
+    background: var(--accent); color: #0b0f24; cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .err { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: #3a1d28; color: #ffb4b4; border: 1px solid #5e2b3a; }
+  .warn { margin-bottom: 16px; padding: 12px 14px; border-radius: 10px; background: #3a331d; color: #ffe39a; border: 1px solid #5e5230; }
+  .result { margin-top: 24px; display: grid; gap: 18px; }
+  .result img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 12px; background: #0b0f1d; }
+  .verdict { display: flex; align-items: center; gap: 14px; }
+  .badge { padding: 8px 18px; border-radius: 999px; font-weight: 700; letter-spacing: .06em; font-size: 1.05rem; }
+  .badge.real { background: rgba(52,211,153,.15); color: var(--real); border: 1px solid var(--real); }
+  .badge.fake { background: rgba(248,113,113,.15); color: var(--fake); border: 1px solid var(--fake); }
+  .conf { color: var(--muted); }
+  .bar-row { display: grid; grid-template-columns: 52px 1fr 56px; align-items: center; gap: 10px; font-size: .9rem; }
+  .bar { height: 10px; border-radius: 99px; background: var(--panel2); overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 99px; }
+  .bar.real > i { background: var(--real); } .bar.fake > i { background: var(--fake); }
+  .bar-row b { text-align: right; font-variant-numeric: tabular-nums; }
+  .meta { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: .82rem; color: var(--muted); }
+  .chip b { color: var(--text); }
+  .note { margin-top: 18px; color: var(--muted); font-size: .82rem; }
+
+  /* ---- scan progress ---- */
+  .drop { position: relative; overflow: hidden; }
+  .drop.scanning { border-color: var(--accent); cursor: progress; }
+  .drop.scanning::after {
+    content: ""; position: absolute; left: 0; right: 0; height: 70px; top: -70px; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, rgba(124,140,255,.35));
+    border-bottom: 2px solid var(--accent);
+    animation: scan 1.6s linear infinite;
+  }
+  @keyframes scan { to { top: 100%; } }
+  .progress { margin-top: 16px; }
+  .progress-top { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; color: var(--muted); margin-bottom: 8px; }
+  .progress-top b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .track { height: 10px; border-radius: 99px; background: var(--panel2); overflow: hidden; position: relative; }
+  .fill { height: 100%; width: 0; border-radius: 99px; background: var(--accent); transition: width .15s linear; }
+  .track.indeterminate .fill { width: 35%; position: absolute; animation: slide 1.2s ease-in-out infinite; transition: none; }
+  @keyframes slide { 0% { left: -35%; } 100% { left: 100%; } }
+  .progress-hint { margin-top: 8px; font-size: .82rem; color: var(--muted); min-height: 1.2em; }
+  @media (prefers-reduced-motion: reduce) { .drop.scanning::after, .track.indeterminate .fill { animation-duration: 5s; } }
+    .back-btn {
+    display: inline-block; margin-bottom: 20px; padding: 8px 14px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+    color: var(--text); text-decoration: none; font-size: .92rem;
+    transition: border-color .15s, color .15s;
+  }
+  .back-btn:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;">
+    <a href="{% url 'index' %}" class="back-btn" style="margin-bottom:0">← Back to homepage</a>
+    <a href="{% url 'resnet_video_upload' %}" class="back-btn" style="margin-bottom:0">Switch to video check</a>
+  </div>
+
+  <h1>Deepfake Detectors</h1>
+  <p class="sub">QAOA feature selection + quantum-inspired attention on ResNet features</p>
+
+  <div class="card">
+    {% if not model_ready %}
+      <div class="warn">No trained model found. Run <code>python train_model.py</code> once, then reload this page.</div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" id="form" novalidate>
+      {% csrf_token %}
+      <label class="drop" id="drop" for="{{ form.image.id_for_label }}">
+        <img id="thumb" alt="">
+        <strong id="dropTitle">Drop an image here or Click to Choose</strong>
+        <span id="dropHint">JPG, PNG or WebP, up to 10 MB</span>
+      </label>
+      {{ form.image }}
+      <button type="submit" id="go" {% if not model_ready %}disabled{% endif %}>Check image</button>
+      <div class="progress" id="progress" hidden>
+        <div class="progress-top"><span id="progressLabel">Uploading...</span><b id="progressValue">0%</b></div>
+        <div class="track" id="track"><div class="fill" id="fill"></div></div>
+        <div class="progress-hint" id="progressHint"></div>
+      </div>
+    </form>
+    <div class="err" id="clientErr" hidden></div>
+
+    {% for e in form.image.errors %}<div class="err">{{ e }}</div>{% endfor %}
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+
+    {% if result %}
+    <section class="result">
+      <img src="{{ preview }}" alt="Uploaded image">
+      <div class="verdict">
+        <span class="badge {{ result.label }}">{{ result.label|upper }}</span>
+        <span class="conf">{{ result.confidence_pct }}% confidence</span>
+      </div>
+      <div>
+        <div class="bar-row"><span>Real</span><div class="bar real"><i style="width: {{ result.real_pct }}%"></i></div><b>{{ result.real_pct }}%</b></div>
+        <div class="bar-row" style="margin-top:8px"><span>Fake</span><div class="bar fake"><i style="width: {{ result.fake_pct }}%"></i></div><b>{{ result.fake_pct }}%</b></div>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  {% if metrics %}
+  <div class="meta">
+    <span class="chip">Test accuracy <b>{{ metrics.accuracy_pct }}%</b></span>
+    <span class="chip">AUC <b>{{ metrics.auc }}</b></span>
+    <span class="chip">QAOA kept <b>{{ metrics.n_selected }}</b> of {{ metrics.n_total }} features</span>
+    {% if metrics.hybrid %}<span class="chip">Hybrid with <b>logistic regression</b> on all features</span>{% endif %}
+  </div>
+  {% endif %}
+  <p class="note">Predictions are probabilistic and reflect the dataset the model was trained on. They are not proof that an image is authentic or manipulated.</p>
+</main>
+
+<script>
+  const input = document.getElementById("{{ form.image.id_for_label }}");
+  const drop = document.getElementById("drop");
+  const thumb = document.getElementById("thumb");
+  const title = document.getElementById("dropTitle");
+  const hint = document.getElementById("dropHint");
+
+  function show(file) {
+    if (!file) return;
+    thumb.src = URL.createObjectURL(file);
+    thumb.style.display = "block";
+    title.textContent = file.name;
+    hint.textContent = "Click to choose a different image";
+  }
+  input.addEventListener("change", () => show(input.files[0]));
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => {
+    if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(input.files[0]); }
+  });
+  // ---- scan progress: real upload %, then an elapsed-time indicator while the server analyzes ----
+  const form = document.getElementById("form");
+  const goBtn = document.getElementById("go");
+  const prog = document.getElementById("progress");
+  const track = document.getElementById("track");
+  const fill = document.getElementById("fill");
+  const progLabel = document.getElementById("progressLabel");
+  const progValue = document.getElementById("progressValue");
+  const progHint = document.getElementById("progressHint");
+  const clientErr = document.getElementById("clientErr");
+  let timer = null;
+
+  function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+  function reset() {
+    stopTimer();
+    drop.classList.remove("scanning");
+    prog.hidden = true;
+    goBtn.disabled = false; goBtn.textContent = "Check image";
+  }
+  function fail(msg) { reset(); clientErr.textContent = msg; clientErr.hidden = false; }
+
+  // Show only the new result/error from the server's reply; the page and its script stay in place.
+  function applyResponse(html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const card = document.querySelector(".card");
+    card.querySelectorAll(".result, .err:not(#clientErr)").forEach(n => n.remove());
+    doc.querySelectorAll(".card > .err:not(#clientErr), .card > .result").forEach(n => card.appendChild(document.importNode(n, true)));
+    const r = card.querySelector(".result");
+    if (r) r.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function startAnalyzing() {
+    stopTimer();
+    track.classList.add("indeterminate");
+    progLabel.textContent = "Scanning image...";
+    const t0 = Date.now();
+    const tick = () => {
+      const s = (Date.now() - t0) / 1000;
+      progValue.textContent = s.toFixed(1) + " s";
+      progHint.textContent = s > 15 ? "Still working. The first scan after a restart is slower while the model loads." : "";
+    };
+    tick();
+    timer = setInterval(tick, 200);
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    clientErr.hidden = true;
+    if (!input.files.length) { fail("Please choose an image first."); return; }
+
+    goBtn.disabled = true; goBtn.textContent = "Scanning...";
+    drop.classList.add("scanning");
+    prog.hidden = false;
+    track.classList.remove("indeterminate");
+    fill.style.width = "0%"; progLabel.textContent = "Uploading..."; progValue.textContent = "0%"; progHint.textContent = "";
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", form.getAttribute("action") || window.location.href);
+    xhr.timeout = 150000;
+    xhr.upload.onprogress = (ev) => {
+      if (!ev.lengthComputable) return;
+      const pct = Math.round(ev.loaded / ev.total * 100);
+      fill.style.width = pct + "%"; progValue.textContent = pct + "%";
+    };
+    xhr.upload.onload = startAnalyzing;
+    xhr.onload = () => {
+      if (xhr.status === 200) { applyResponse(xhr.responseText); reset(); }
+      else fail("The server returned an error (" + xhr.status + "). Please try again.");
+    };
+    xhr.onerror = () => fail("Could not reach the server. Check your connection and try again.");
+    xhr.ontimeout = () => fail("The scan took too long and was stopped. Please try again.");
+    xhr.send(new FormData(form));  // includes the CSRF token
+  });
+</script>
+</body>
+</html>

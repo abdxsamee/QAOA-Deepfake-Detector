@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Normal · Without QAOA</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f3f5fa; color: #172033; font: 15px Arial, sans-serif; }
+        main { max-width: 1250px; margin: 28px auto; padding: 16px; }
+        .panel { background: #fff; border: 1px solid #e1e6ef; border-radius: 14px; padding: 22px; margin: 14px 0; }
+        h1 { margin: 0 0 8px; }
+        .muted { color: #64748b; line-height: 1.5; }
+        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+        .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .cards img { width: 100%; height: 220px; object-fit: contain; background: #eef1f5; border-radius: 9px; }
+        .bad { color: #b91c1c; }
+        .notice { background: #fff7df; padding: 13px; border-left: 4px solid #e3ad32; border-radius: 6px; }
+        button, .button { display: inline-block; background: #254fc7; color: #fff; border: 0; border-radius: 8px;
+            padding: 11px 16px; font-weight: bold; text-decoration: none; cursor: pointer; margin: 4px 4px 4px 0; }
+        input { display: block; margin: 12px 0; }
+        table { border-collapse: collapse; width: 100%; }
+        td, th { text-align: left; padding: 9px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+        .scroll { overflow: auto; }
+        .small { font-size: 13px; }
+        pre { white-space: pre-wrap; background: #f5f7fb; padding: 12px; border-radius: 8px; }
+        @media (max-width: 700px) { .grid, .cards { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<main>
+
+    <section class="panel">
+        <a href="{% url 'index' %}">← Back to mode selection</a>
+        <h1>Normal · Without QAOA</h1>
+        <p class="muted">Classical pipeline: 12 handcrafted descriptors + Logistic Regression. No quantum computing is used.</p>
+        <div class="notice">
+            <b>Research limitation:</b> descriptors are handcrafted statistical measurements,
+            not a validated AI-image detector.
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>1. Dataset health</h2>
+        <div class="grid">
+            <div><b>Real images: {{ counts.real }}</b></div>
+            <div><b>AI images: {{ counts.fake }}</b></div>
+            <div>Valid images: {{ inventory.total_valid }}</div>
+            <div>SHA-256 fingerprint: <code class="small">{{ inventory.fingerprint|slice:":20" }}…</code></div>
+            <div>Exact duplicate files: {{ inventory.duplicates|length }}</div>
+            <div>Unreadable/corrupt files: {{ inventory.errors|length }}</div>
+        </div>
+        <p><a class="button" href="{% url 'manifest' %}">Download dataset manifest CSV</a></p>
+
+        {% if inventory.duplicates %}
+            <p class="bad">Duplicates detected. Remove duplicate copies before research evaluation.</p>
+        {% endif %}
+
+        <form method="post" action="{% url 'train_normal' %}">
+            {% csrf_token %}
+            <button type="submit"
+                onclick="this.disabled=true;this.innerText='Training classical model…';this.form.submit();">
+                Run classical training (no QAOA)
+            </button>
+        </form>
+
+        {% if error %}<p class="bad">{{ error }}</p>{% endif %}
+    </section>
+
+    {% if trained %}
+    <section class="panel">
+        <h2>2. Classical classification results · experiment #{{ experiment.id }}</h2>
+        <p class="muted">
+            Stratified 75/25 holdout split, Logistic Regression. Feature selection (if any) uses training data only.
+        </p>
+        <div class="scroll">
+            <table>
+                <thead>
+                    <tr><th>Method</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><b>All 12 features</b> (used for image classification)</td>
+                        <td>{{ metrics.all_12_features.accuracy }}</td>
+                        <td>{{ metrics.all_12_features.precision }}</td>
+                        <td>{{ metrics.all_12_features.recall }}</td>
+                        <td>{{ metrics.all_12_features.f1 }}</td>
+                        <td>{{ metrics.all_12_features.roc_auc|default:"N/A" }}</td>
+                    </tr>
+                    <tr>
+                        <td>Mutual-information top 4<br><small>{{ mi_names|join:", " }}</small></td>
+                        <td>{{ metrics.mutual_info_top4.accuracy }}</td>
+                        <td>{{ metrics.mutual_info_top4.precision }}</td>
+                        <td>{{ metrics.mutual_info_top4.recall }}</td>
+                        <td>{{ metrics.mutual_info_top4.f1 }}</td>
+                        <td>{{ metrics.mutual_info_top4.roc_auc|default:"N/A" }}</td>
+                    </tr>
+                    <tr>
+                        <td>Random 4-feature subset</td>
+                        <td>{{ metrics.random_4_feature.accuracy }}</td>
+                        <td>{{ metrics.random_4_feature.precision }}</td>
+                        <td>{{ metrics.random_4_feature.recall }}</td>
+                        <td>{{ metrics.random_4_feature.f1 }}</td>
+                        <td>{{ metrics.random_4_feature.roc_auc|default:"N/A" }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>Confusion matrix (all 12 features)</h3>
+        <p class="muted">Rows actual [REAL, AI], columns predicted [REAL, AI]</p>
+        <pre>{{ metrics.all_12_features.confusion_matrix }}</pre>
+
+        <p>Saved experiment:
+            <a href="{% url 'experiment_detail' experiment.id %}">view record #{{ experiment.id }}</a>
+        </p>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+        <h2>3. Classify two images using the classical model</h2>
+        <form method="post" action="{% url 'analyze_normal' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="grid">
+                <div>Image A <input type="file" name="image1" accept="image/*" required></div>
+                <div>Image B <input type="file" name="image2" accept="image/*" required></div>
+            </div>
+            <button type="submit">Classify with classical model</button>
+        </form>
+
+        {% if analysis %}
+        <div class="cards">
+            {% for r in analysis %}
+            <div>
+                <img src="{{ r.url }}">
+                <h3>{{ r.name }}</h3>
+                <b>{{ r.label }}</b>
+                <p>AI probability: {{ r.fake_probability }}% · Real probability: {{ r.real_probability }}%</p>
+            </div>
+            {% endfor %}
+        </div>
+        <p class="muted">Experimental estimates only, not forensic proof.</p>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <h2>4. Saved experiment history</h2>
+        {% if experiments %}
+        <div class="scroll">
+            <table>
+                <tr><th>ID</th><th>Date</th><th>Experiment</th><th>Dataset</th><th>Test</th></tr>
+                {% for e in experiments %}
+                <tr>
+                    <td><a href="{% url 'experiment_detail' e.id %}">#{{ e.id }}</a></td>
+                    <td>{{ e.created_at }}</td>
+                    <td>{{ e.name }}</td>
+                    <td>{{ e.dataset_real_count }} real / {{ e.dataset_fake_count }} AI</td>
+                    <td>{{ e.test_count }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+        {% else %}
+            <p class="muted">No experiments saved yet.</p>
+        {% endif %}
+    </section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,24 @@
+venv/
+__pycache__/
+*.pyc
+db.sqlite3
+.env
+
+# data and outputs (large, and Celeb-DF's license forbids redistributing it)
+datasets/
+datasets_stage4/
+datasets_stage4_cpu_balanced/
+datasets_stage4_cpu_full/
+datasets_stage4_cpu_test/
+datasets_stage24/
+datasets_video/
+datasets_video_out/
+detector_results/
+media/
+videos/
+New folder/
+
+# trained models
+*.joblib
+*.pt
+*.npz
