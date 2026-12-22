@@ -1,170 +1,308 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Normal · Without QAOA</title>
-    <style>
-        * { box-sizing: border-box; }
-        body { margin: 0; background: #f3f5fa; color: #172033; font: 15px Arial, sans-serif; }
-        main { max-width: 1250px; margin: 28px auto; padding: 16px; }
-        .panel { background: #fff; border: 1px solid #e1e6ef; border-radius: 14px; padding: 22px; margin: 14px 0; }
-        h1 { margin: 0 0 8px; }
-        .muted { color: #64748b; line-height: 1.5; }
-        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
-        .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        .cards img { width: 100%; height: 220px; object-fit: contain; background: #eef1f5; border-radius: 9px; }
-        .bad { color: #b91c1c; }
-        .notice { background: #fff7df; padding: 13px; border-left: 4px solid #e3ad32; border-radius: 6px; }
-        button, .button { display: inline-block; background: #254fc7; color: #fff; border: 0; border-radius: 8px;
-            padding: 11px 16px; font-weight: bold; text-decoration: none; cursor: pointer; margin: 4px 4px 4px 0; }
-        input { display: block; margin: 12px 0; }
-        table { border-collapse: collapse; width: 100%; }
-        td, th { text-align: left; padding: 9px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
-        .scroll { overflow: auto; }
-        .small { font-size: 13px; }
-        pre { white-space: pre-wrap; background: #f5f7fb; padding: 12px; border-radius: 8px; }
-        @media (max-width: 700px) { .grid, .cards { grid-template-columns: 1fr; } }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Normal · Image Check</title>
+<style>
+  :root {
+    --bg: #060a18; --text: #eaf0ff; --muted: #9aa8d0; --line: rgba(255,255,255,.12);
+    --c1: #22d3ee; --c2: #8b5cf6; --real: #34d399; --fake: #f87171; --unsure: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden;
+  }
+  #bg { position: fixed; inset: 0; z-index: 0; }
+  .blob { position: fixed; width: 46vmax; height: 46vmax; border-radius: 50%; filter: blur(90px); opacity: .26;
+          z-index: 0; pointer-events: none; animation: drift 22s ease-in-out infinite alternate; }
+  .blob.a { background: var(--c2); top: -18vmax; left: -12vmax; }
+  .blob.b { background: var(--c1); bottom: -20vmax; right: -14vmax; animation-delay: -9s; }
+  @keyframes drift { to { transform: translate(6vmax, 4vmax) scale(1.12); } }
+
+  main { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 32px 18px 60px; }
+  .rise { opacity: 0; transform: translateY(16px); animation: rise .7s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0s); }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  .back-btn { display: inline-block; margin-bottom: 22px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px;
+              background: rgba(255,255,255,.06); color: var(--text); text-decoration: none; font-size: .92rem;
+              transition: border-color .2s, color .2s; }
+  .back-btn:hover { border-color: var(--c1); color: var(--c1); }
+  .eyebrow { margin: 0 0 6px; font-size: .78rem; letter-spacing: .22em; text-transform: uppercase; color: var(--c1); }
+  h1 { margin: 0 0 6px; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.1; letter-spacing: -.02em;
+       background: linear-gradient(90deg, #fff, #a5b4fc, #67e8f9, #fff); background-size: 220% auto;
+       -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 7s linear infinite; }
+  @keyframes shine { to { background-position: 220% center; } }
+  .sub { margin: 0 0 24px; color: var(--muted); }
+
+  .panel { background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+           border: 1px solid var(--line); border-radius: 20px; padding: 24px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .err { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: rgba(248,113,113,.12);
+         border: 1px solid rgba(248,113,113,.4); color: #fecaca; }
+
+  /* upload */
+  .uploads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+          min-height: 230px; padding: 22px 16px; border: 2px dashed var(--line); border-radius: 16px; overflow: hidden;
+          background: rgba(255,255,255,.04); transition: border-color .2s, background .2s; }
+  .drop:hover, .drop.over { border-color: var(--c1); background: rgba(34,211,238,.07); }
+  .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .dz-label { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--c1); margin-bottom: 6px; }
+  .dz-title { font-weight: 600; word-break: break-all; }
+  .dz-hint { color: var(--muted); font-size: .88rem; margin-top: 2px; }
+  .prev { display: none; max-width: 100%; max-height: 150px; border-radius: 10px; margin-bottom: 12px; }
+  .drop.scanning { border-color: var(--c1); }
+  .drop.scanning::after { content: ""; position: absolute; left: 0; right: 0; height: 70px; top: -70px; pointer-events: none;
+          background: linear-gradient(to bottom, transparent, rgba(34,211,238,.3)); border-bottom: 2px solid var(--c1);
+          animation: scan 1.6s linear infinite; }
+  @keyframes scan { to { top: 100%; } }
+
+  .btn { display: block; width: 100%; margin-top: 18px; padding: 14px; border: 0; border-radius: 12px; font: inherit; font-weight: 700;
+         color: #06101f; background: linear-gradient(90deg, var(--c1), #818cf8); cursor: pointer; transition: transform .15s, box-shadow .2s; }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 10px 30px -10px var(--c1); }
+  .btn:disabled { opacity: .7; cursor: progress; transform: none; }
+  .spin { display: none; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; border: 2px solid rgba(6,16,31,.3);
+          border-top-color: #06101f; border-radius: 50%; animation: rot .7s linear infinite; }
+  .btn.busy .spin { display: inline-block; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+
+  /* results */
+  .results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 22px; }
+  .res img { width: 100%; height: 240px; object-fit: contain; border-radius: 14px; background: rgba(0,0,0,.35); }
+  .res h3 { margin: 12px 0 8px; font-size: 1rem; font-weight: 600; word-break: break-all; }
+  .badge { display: inline-block; padding: 6px 16px; border-radius: 99px; font-weight: 700; letter-spacing: .06em; border: 1px solid; }
+  .badge.real { color: var(--real); background: rgba(52,211,153,.14); border-color: var(--real); }
+  .badge.fake { color: var(--fake); background: rgba(248,113,113,.14); border-color: var(--fake); }
+  .badge.unsure { color: var(--unsure); background: rgba(251,191,36,.14); border-color: var(--unsure); }
+  .bar-row { display: grid; grid-template-columns: 44px 1fr 56px; align-items: center; gap: 10px; font-size: .88rem; margin-top: 8px; }
+  .bar { height: 9px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 99px; }
+  .bar.real i { background: var(--real); } .bar.fake i { background: var(--fake); }
+  .bar-row b { text-align: right; font-variant-numeric: tabular-nums; }
+  .note { margin-top: 14px; color: var(--muted); font-size: .82rem; }
+
+  /* collapsed research tools */
+  details.tools { margin-top: 26px; }
+  details.tools > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px;
+          border-radius: 99px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--muted); font-size: .9rem; }
+  details.tools > summary::-webkit-details-marker { display: none; }
+  details.tools > summary:hover { color: var(--c1); border-color: var(--c1); }
+  details.tools[open] > summary { margin-bottom: 16px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 16px; }
+  .chip { padding: 5px 12px; border-radius: 99px; font-size: .82rem; color: var(--muted); border: 1px solid var(--line); background: rgba(255,255,255,.05); }
+  .chip b { color: var(--text); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn2 { display: inline-block; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.07);
+          color: var(--text); font: inherit; font-size: .9rem; text-decoration: none; cursor: pointer; transition: border-color .2s, color .2s; }
+  .btn2:hover { border-color: var(--c1); color: var(--c1); }
+  .btn2:disabled { opacity: .6; cursor: progress; }
+  .tools h3 { margin: 22px 0 8px; font-size: 1.05rem; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td small { color: var(--muted); }
+  a { color: var(--c1); }
+  pre { white-space: pre-wrap; background: rgba(0,0,0,.3); padding: 12px; border-radius: 10px; }
+
+  @media (max-width: 680px) { .uploads, .results { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
 </head>
 <body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="blob a"></div><div class="blob b"></div>
+
 <main>
+  <a href="{% url 'index' %}#" class="back-btn rise">&larr; Back to homepage</a>
+  <p class="eyebrow rise" style="--d:.05s">Normal &middot; without QAOA</p>
+  <h1 class="rise" style="--d:.1s">Image Check</h1>
+  <p class="sub rise" style="--d:.15s">Classical pipeline: 12 handcrafted descriptors with Logistic Regression. No quantum computing is used.</p>
 
-    <section class="panel">
-        <a href="{% url 'index' %}">← Back to mode selection</a>
-        <h1>Normal · Without QAOA</h1>
-        <p class="muted">Classical pipeline: 12 handcrafted descriptors + Logistic Regression. No quantum computing is used.</p>
-        <div class="notice">
-            <b>Research limitation:</b> descriptors are handcrafted statistical measurements,
-            not a validated AI-image detector.
-        </div>
-    </section>
+  <section class="panel rise" style="--d:.25s">
+    <form method="post" action="{% url 'analyze_normal' %}" enctype="multipart/form-data" id="classifyForm">
+      {% csrf_token %}
+      <div class="uploads">
+        <label class="drop">
+          <input type="file" name="image1" accept="image/*" required>
+          <img class="prev" alt="">
+          <span class="dz-label">Image A</span>
+          <span class="dz-title">Drop an image or click to choose</span>
+          <span class="dz-hint">JPG, PNG, WebP, BMP or TIFF</span>
+        </label>
+        <label class="drop">
+          <input type="file" name="image2" accept="image/*" required>
+          <img class="prev" alt="">
+          <span class="dz-label">Image B</span>
+          <span class="dz-title">Drop an image or click to choose</span>
+          <span class="dz-hint">JPG, PNG, WebP, BMP or TIFF</span>
+        </label>
+      </div>
+      <button type="submit" class="btn" id="go"><i class="spin"></i><span id="goText">Classify images</span></button>
+    </form>
 
-    <section class="panel">
-        <h2>1. Dataset health</h2>
-        <div class="grid">
-            <div><b>Real images: {{ counts.real }}</b></div>
-            <div><b>AI images: {{ counts.fake }}</b></div>
-            <div>Valid images: {{ inventory.total_valid }}</div>
-            <div>SHA-256 fingerprint: <code class="small">{{ inventory.fingerprint|slice:":20" }}…</code></div>
-            <div>Exact duplicate files: {{ inventory.duplicates|length }}</div>
-            <div>Unreadable/corrupt files: {{ inventory.errors|length }}</div>
-        </div>
-        <p><a class="button" href="{% url 'manifest' %}">Download dataset manifest CSV</a></p>
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
 
-        {% if inventory.duplicates %}
-            <p class="bad">Duplicates detected. Remove duplicate copies before research evaluation.</p>
-        {% endif %}
-
-        <form method="post" action="{% url 'train_normal' %}">
-            {% csrf_token %}
-            <button type="submit"
-                onclick="this.disabled=true;this.innerText='Training classical model…';this.form.submit();">
-                Run classical training (no QAOA)
-            </button>
-        </form>
-
-        {% if error %}<p class="bad">{{ error }}</p>{% endif %}
-    </section>
-
-    {% if trained %}
-    <section class="panel">
-        <h2>2. Classical classification results · experiment #{{ experiment.id }}</h2>
-        <p class="muted">
-            Stratified 75/25 holdout split, Logistic Regression. Feature selection (if any) uses training data only.
-        </p>
-        <div class="scroll">
-            <table>
-                <thead>
-                    <tr><th>Method</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th></tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><b>All 12 features</b> (used for image classification)</td>
-                        <td>{{ metrics.all_12_features.accuracy }}</td>
-                        <td>{{ metrics.all_12_features.precision }}</td>
-                        <td>{{ metrics.all_12_features.recall }}</td>
-                        <td>{{ metrics.all_12_features.f1 }}</td>
-                        <td>{{ metrics.all_12_features.roc_auc|default:"N/A" }}</td>
-                    </tr>
-                    <tr>
-                        <td>Mutual-information top 4<br><small>{{ mi_names|join:", " }}</small></td>
-                        <td>{{ metrics.mutual_info_top4.accuracy }}</td>
-                        <td>{{ metrics.mutual_info_top4.precision }}</td>
-                        <td>{{ metrics.mutual_info_top4.recall }}</td>
-                        <td>{{ metrics.mutual_info_top4.f1 }}</td>
-                        <td>{{ metrics.mutual_info_top4.roc_auc|default:"N/A" }}</td>
-                    </tr>
-                    <tr>
-                        <td>Random 4-feature subset</td>
-                        <td>{{ metrics.random_4_feature.accuracy }}</td>
-                        <td>{{ metrics.random_4_feature.precision }}</td>
-                        <td>{{ metrics.random_4_feature.recall }}</td>
-                        <td>{{ metrics.random_4_feature.f1 }}</td>
-                        <td>{{ metrics.random_4_feature.roc_auc|default:"N/A" }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <h3>Confusion matrix (all 12 features)</h3>
-        <p class="muted">Rows actual [REAL, AI], columns predicted [REAL, AI]</p>
-        <pre>{{ metrics.all_12_features.confusion_matrix }}</pre>
-
-        <p>Saved experiment:
-            <a href="{% url 'experiment_detail' experiment.id %}">view record #{{ experiment.id }}</a>
-        </p>
-    </section>
+    {% if analysis %}
+    <div class="results">
+      {% for r in analysis %}
+      <div class="res">
+        <img src="{{ r.url }}" alt="{{ r.name }}">
+        <h3>{{ r.name }}</h3>
+        <span class="badge {% if r.label == 'REAL' %}real{% elif r.label == 'UNCERTAIN' %}unsure{% else %}fake{% endif %}">{{ r.label }}</span>
+        <div class="bar-row"><span>Real</span><div class="bar real"><i style="width: {{ r.real_probability }}%"></i></div><b>{{ r.real_probability }}%</b></div>
+        <div class="bar-row"><span>Fake</span><div class="bar fake"><i style="width: {{ r.fake_probability }}%"></i></div><b>{{ r.fake_probability }}%</b></div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="note">Experimental estimates only, not forensic proof.</p>
     {% endif %}
+  </section>
 
-    <section class="panel">
-        <h2>3. Classify two images using the classical model</h2>
-        <form method="post" action="{% url 'analyze_normal' %}" enctype="multipart/form-data">
-            {% csrf_token %}
-            <div class="grid">
-                <div>Image A <input type="file" name="image1" accept="image/*" required></div>
-                <div>Image B <input type="file" name="image2" accept="image/*" required></div>
-            </div>
-            <button type="submit">Classify with classical model</button>
+  <details class="tools rise" style="--d:.35s" {% if trained %}open{% endif %}>
+    <summary>Research tools</summary>
+    <div class="panel">
+      <div class="stats">
+        <span class="chip">Real images <b>{{ counts.real }}</b></span>
+        <span class="chip">AI images <b>{{ counts.fake }}</b></span>
+        <span class="chip">Valid <b>{{ inventory.total_valid }}</b></span>
+        <span class="chip">Duplicates <b>{{ inventory.duplicates|length }}</b></span>
+        <span class="chip">Unreadable <b>{{ inventory.errors|length }}</b></span>
+        <span class="chip">Fingerprint <b>{{ inventory.fingerprint|slice:":12" }}&hellip;</b></span>
+      </div>
+      <div class="row">
+        <a class="btn2" href="{% url 'manifest' %}">Download dataset manifest (CSV)</a>
+        <form method="post" action="{% url 'train_normal' %}" id="trainForm" style="margin:0">
+          {% csrf_token %}
+          <button type="submit" class="btn2" id="trainBtn">Run classical training</button>
         </form>
+      </div>
 
-        {% if analysis %}
-        <div class="cards">
-            {% for r in analysis %}
-            <div>
-                <img src="{{ r.url }}">
-                <h3>{{ r.name }}</h3>
-                <b>{{ r.label }}</b>
-                <p>AI probability: {{ r.fake_probability }}% · Real probability: {{ r.real_probability }}%</p>
-            </div>
-            {% endfor %}
-        </div>
-        <p class="muted">Experimental estimates only, not forensic proof.</p>
-        {% endif %}
-    </section>
+      {% if trained %}
+      <h3>Results &middot; experiment #{{ experiment.id }}</h3>
+      <p class="note" style="margin-top:0">Stratified 75/25 holdout split, Logistic Regression.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Method</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th></tr></thead>
+          <tbody>
+            <tr><td><b>All 12 features</b> <small>(used for classification)</small></td>
+                <td>{{ metrics.all_12_features.accuracy }}</td><td>{{ metrics.all_12_features.precision }}</td>
+                <td>{{ metrics.all_12_features.recall }}</td><td>{{ metrics.all_12_features.f1 }}</td>
+                <td>{{ metrics.all_12_features.roc_auc|default:"N/A" }}</td></tr>
+            <tr><td>Mutual-information top 4<br><small>{{ mi_names|join:", " }}</small></td>
+                <td>{{ metrics.mutual_info_top4.accuracy }}</td><td>{{ metrics.mutual_info_top4.precision }}</td>
+                <td>{{ metrics.mutual_info_top4.recall }}</td><td>{{ metrics.mutual_info_top4.f1 }}</td>
+                <td>{{ metrics.mutual_info_top4.roc_auc|default:"N/A" }}</td></tr>
+            <tr><td>Random 4-feature subset</td>
+                <td>{{ metrics.random_4_feature.accuracy }}</td><td>{{ metrics.random_4_feature.precision }}</td>
+                <td>{{ metrics.random_4_feature.recall }}</td><td>{{ metrics.random_4_feature.f1 }}</td>
+                <td>{{ metrics.random_4_feature.roc_auc|default:"N/A" }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Confusion matrix (all 12 features)</h3>
+      <p class="note" style="margin-top:0">Rows actual [REAL, AI], columns predicted [REAL, AI]</p>
+      <pre>{{ metrics.all_12_features.confusion_matrix }}</pre>
+      {% endif %}
 
-    <section class="panel">
-        <h2>4. Saved experiment history</h2>
-        {% if experiments %}
-        <div class="scroll">
-            <table>
-                <tr><th>ID</th><th>Date</th><th>Experiment</th><th>Dataset</th><th>Test</th></tr>
-                {% for e in experiments %}
-                <tr>
-                    <td><a href="{% url 'experiment_detail' e.id %}">#{{ e.id }}</a></td>
-                    <td>{{ e.created_at }}</td>
-                    <td>{{ e.name }}</td>
-                    <td>{{ e.dataset_real_count }} real / {{ e.dataset_fake_count }} AI</td>
-                    <td>{{ e.test_count }}</td>
-                </tr>
-                {% endfor %}
-            </table>
-        </div>
-        {% else %}
-            <p class="muted">No experiments saved yet.</p>
-        {% endif %}
-    </section>
-
+      <h3>Saved experiments</h3>
+      {% if experiments %}
+      <div class="scroll">
+        <table>
+          <tr><th>ID</th><th>Date</th><th>Experiment</th><th>Dataset</th><th>Test</th></tr>
+          {% for e in experiments %}
+          <tr>
+            <td><a href="{% url 'experiment_detail' e.id %}">#{{ e.id }}</a></td>
+            <td>{{ e.created_at }}</td>
+            <td>{{ e.name }}</td>
+            <td>{{ e.dataset_real_count }} real / {{ e.dataset_fake_count }} AI</td>
+            <td>{{ e.test_count }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+      {% else %}
+      <p class="note">No experiments saved yet.</p>
+      {% endif %}
+    </div>
+  </details>
 </main>
+
+<script>
+(function () {
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* animated network background */
+  var c = document.getElementById("bg"), ctx = c.getContext("2d");
+  var w, h, nodes = [], mouse = { x: -999, y: -999 }, raf = null;
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth; h = window.innerHeight;
+    c.width = w * dpr; c.height = h * dpr; c.style.width = w + "px"; c.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = Math.round(Math.min(80, Math.max(26, (w * h) / 17000))); nodes = [];
+    for (var i = 0; i < n; i++) nodes.push({ x: Math.random() * w, y: Math.random() * h,
+      vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: Math.random() * 1.6 + .6 });
+    if (reduce) draw(false);
+  }
+  function draw(step) {
+    ctx.clearRect(0, 0, w, h);
+    var i, j, a, b, dx, dy, d, o;
+    if (step) for (i = 0; i < nodes.length; i++) { a = nodes[i]; a.x += a.vx; a.y += a.vy;
+      if (a.x < 0 || a.x > w) a.vx *= -1; if (a.y < 0 || a.y > h) a.vy *= -1; }
+    ctx.lineWidth = 1;
+    for (i = 0; i < nodes.length; i++) {
+      a = nodes[i];
+      for (j = i + 1; j < nodes.length; j++) { b = nodes[j]; dx = a.x - b.x; dy = a.y - b.y; d = dx * dx + dy * dy;
+        if (d < 16900) { o = (1 - Math.sqrt(d) / 130) * .3; ctx.strokeStyle = "rgba(120,170,255," + o + ")";
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
+      dx = a.x - mouse.x; dy = a.y - mouse.y; d = dx * dx + dy * dy;
+      if (d < 25600) { o = (1 - Math.sqrt(d) / 160) * .55; ctx.strokeStyle = "rgba(34,211,238," + o + ")";
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke(); }
+      ctx.fillStyle = "rgba(180,205,255,.75)"; ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 6.283); ctx.fill();
+    }
+  }
+  function loop() { draw(true); raf = requestAnimationFrame(loop); }
+  window.addEventListener("resize", resize);
+  window.addEventListener("pointermove", function (e) { mouse.x = e.clientX; mouse.y = e.clientY; });
+  document.addEventListener("visibilitychange", function () {
+    if (reduce) return;
+    if (document.hidden) { cancelAnimationFrame(raf); raf = null; } else if (!raf) { loop(); }
+  });
+  resize(); if (!reduce) loop();
+
+  /* image previews + drag highlight */
+  document.querySelectorAll(".drop").forEach(function (drop) {
+    var input = drop.querySelector("input"), img = drop.querySelector(".prev"),
+        title = drop.querySelector(".dz-title"), hint = drop.querySelector(".dz-hint");
+    input.addEventListener("change", function () {
+      var f = input.files[0]; if (!f) return;
+      img.src = URL.createObjectURL(f); img.style.display = "block";
+      title.textContent = f.name; hint.textContent = "Click to choose a different image";
+    });
+    ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function () { drop.classList.add("over"); }); });
+    ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function () { drop.classList.remove("over"); }); });
+  });
+
+  /* busy states */
+  document.getElementById("classifyForm").addEventListener("submit", function () {
+    var b = document.getElementById("go"); b.classList.add("busy"); b.disabled = true;
+    document.getElementById("goText").textContent = "Analyzing\u2026";
+    document.querySelectorAll(".drop").forEach(function (d) { d.classList.add("scanning"); });
+  });
+  var tf = document.getElementById("trainForm");
+  if (tf) tf.addEventListener("submit", function () {
+    var b = document.getElementById("trainBtn"); b.disabled = true; b.textContent = "Training\u2026";
+  });
+  window.addEventListener("pageshow", function () {
+    var b = document.getElementById("go"); b.classList.remove("busy"); b.disabled = false;
+    document.getElementById("goText").textContent = "Classify images";
+    document.querySelectorAll(".drop").forEach(function (d) { d.classList.remove("scanning"); });
+  });
+})();
+</script>
 </body>
 </html>
