@@ -10,55 +10,53 @@
     --c1: #22d3ee; --c2: #8b5cf6; --c3: #34d399;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden;
-  }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
   #bg { position: fixed; inset: 0; z-index: 0; }
-  .blob {
-    position: fixed; width: 46vmax; height: 46vmax; border-radius: 50%; filter: blur(90px);
-    opacity: .28; z-index: 0; pointer-events: none; animation: drift 22s ease-in-out infinite alternate;
-  }
+  .spot { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+          background: radial-gradient(520px circle at var(--sx, 50%) var(--sy, 35%), rgba(34,211,238,.10), transparent 62%); }
+  .blob { position: fixed; width: 46vmax; height: 46vmax; border-radius: 50%; filter: blur(90px); opacity: .28;
+          z-index: 0; pointer-events: none; animation: drift 22s ease-in-out infinite alternate; }
   .blob.a { background: var(--c2); top: -18vmax; left: -12vmax; }
   .blob.b { background: var(--c1); bottom: -20vmax; right: -14vmax; animation-delay: -9s; }
   @keyframes drift { to { transform: translate(6vmax, 4vmax) scale(1.12); } }
 
-  .stage {
-    position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; padding: 40px 18px; transition: opacity .35s, transform .35s;
-  }
+  .stage { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column;
+           align-items: center; justify-content: center; padding: 40px 18px; transition: opacity .35s, transform .35s; }
   body.leaving .stage { opacity: 0; transform: scale(.98); }
 
-  /* entrance animation (on wrappers, so card tilt keeps working) */
   .rise { opacity: 0; transform: translateY(18px); animation: rise .8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0s); }
   @keyframes rise { to { opacity: 1; transform: none; } }
 
-  /* hero */
-  .hero { text-align: center; margin-bottom: 34px; }
+  /* ---------- hero ---------- */
+  .hero-wrap { max-height: 560px; margin-bottom: clamp(36px, 7vh, 72px);
+               transition: max-height .55s ease, opacity .4s ease, margin .55s ease; }
+  body.step2 .hero-wrap { max-height: 0; opacity: 0; margin-bottom: 0; overflow: hidden; pointer-events: none; }
+  .hero { text-align: center; }
   .emblem { position: relative; width: 112px; height: 112px; margin: 0 auto 14px; }
-  .emblem svg { width: 100%; height: 100%; overflow: visible; }
+  .float { position: relative; width: 100%; height: 100%; animation: float 6s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-5px); } }
+  .emblem svg { width: 100%; height: 100%; overflow: visible; transition: transform .18s ease-out; }
   .ring { fill: none; stroke: rgba(139,92,246,.75); stroke-width: 1.4; stroke-dasharray: 6 10;
           transform-box: fill-box; transform-origin: center; animation: spin 18s linear infinite; }
   .ring.r2 { stroke: rgba(34,211,238,.75); stroke-dasharray: 3 7; animation-duration: 12s; animation-direction: reverse; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .face { fill: rgba(34,211,238,.06); stroke: var(--c1); stroke-width: 1.6; }
-  .eye { fill: var(--c1); }
-  .scan {
-    position: absolute; left: 14%; right: 14%; top: 20%; height: 2px;
-    background: linear-gradient(90deg, transparent, var(--c1), transparent);
-    box-shadow: 0 0 14px var(--c1); animation: scan 2.8s ease-in-out infinite alternate;
-  }
+  #eyes { transition: transform .12s ease-out; }
+  .eye { fill: var(--c1); transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+  .scan { position: absolute; left: 14%; right: 14%; top: 20%; height: 2px;
+          background: linear-gradient(90deg, transparent, var(--c1), transparent);
+          box-shadow: 0 0 14px var(--c1); animation: scan 2.8s ease-in-out infinite alternate; }
   @keyframes scan { from { top: 20%; } to { top: 80%; } }
   .eyebrow { margin: 0 0 6px; font-size: .78rem; letter-spacing: .22em; text-transform: uppercase; color: var(--c1); }
-  h1 {
-    margin: 0 0 8px; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.1; letter-spacing: -.02em;
-    background: linear-gradient(90deg, #fff, #a5b4fc, #67e8f9, #fff); background-size: 220% auto;
-    -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 7s linear infinite;
-  }
+  h1 { margin: 0 0 8px; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.1; letter-spacing: -.02em;
+       background: linear-gradient(90deg, #fff, #a5b4fc, #67e8f9, #fff); background-size: 220% auto;
+       -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 7s linear infinite; }
   @keyframes shine { to { background-position: 220% center; } }
   .sub { margin: 0; color: var(--muted); }
 
-  /* steps */
+  /* ---------- steps ---------- */
   .steps { display: grid; width: min(920px, 100%); }
   .step { grid-area: 1 / 1; transition: opacity .45s ease, transform .45s ease, visibility 0s linear 0s; }
   .step:not(.active) { opacity: 0; visibility: hidden; pointer-events: none;
@@ -68,21 +66,20 @@
 
   .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
   @media (max-width: 680px) { .cards { grid-template-columns: 1fr; } }
+  .pop { display: flex; }
+  .step.active .pop { animation: pop .6s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0s); }
+  @keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.97); } }
 
-  .card {
-    --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%; --ac: #94a3b8; --glow: rgba(148,163,184,.16);
-    position: relative; display: block; width: 100%; text-align: left; color: inherit; text-decoration: none;
-    font: inherit; cursor: pointer; appearance: none; -webkit-appearance: none;
-    padding: 26px 26px 30px; border-radius: 20px; overflow: hidden;
-    background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
-    border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
-    transition: transform .18s ease-out, border-color .25s, box-shadow .25s;
-  }
-  .card::before {
-    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
-    background: radial-gradient(380px circle at var(--mx) var(--my), var(--glow), transparent 60%);
-  }
+  .card { --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%; --ac: #94a3b8; --glow: rgba(148,163,184,.16);
+          position: relative; display: block; flex: 1; width: 100%; text-align: left; color: inherit; text-decoration: none;
+          font: inherit; cursor: pointer; appearance: none; -webkit-appearance: none;
+          padding: 26px 26px 34px; border-radius: 20px; overflow: hidden;
+          background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+          border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+          transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+          transition: transform .18s ease-out, border-color .25s, box-shadow .25s; }
+  .card::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
+                  background: radial-gradient(380px circle at var(--mx) var(--my), var(--glow), transparent 60%); }
   .card:hover::before, .card:focus-visible::before { opacity: 1; }
   .card:hover, .card:focus-visible { border-color: var(--ac); box-shadow: 0 18px 50px -20px var(--ac); }
   .card:focus-visible { outline: 2px solid var(--ac); outline-offset: 3px; }
@@ -92,8 +89,9 @@
   .card.vid     { --ac: #34d399; --glow: rgba(52,211,153,.22); }
 
   .ico { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 14px; margin-bottom: 16px;
-         color: var(--ac); background: rgba(255,255,255,.06); border: 1px solid var(--line); }
+         color: var(--ac); background: rgba(255,255,255,.06); border: 1px solid var(--line); transition: transform .3s; }
   .ico svg { width: 28px; height: 28px; }
+  .card:hover .ico { transform: scale(1.1) rotate(-6deg); }
   .tag { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: 99px; font-size: .72rem;
          letter-spacing: .08em; text-transform: uppercase; color: var(--ac); border: 1px solid var(--ac); }
   .title { display: block; font-size: 1.5rem; font-weight: 700; margin-bottom: 6px; }
@@ -103,47 +101,59 @@
              background: rgba(255,255,255,.07); border: 1px solid var(--line); }
   .arrow { position: absolute; right: 22px; bottom: 20px; font-size: 1.4rem; color: var(--ac); transition: transform .25s; }
   .card:hover .arrow { transform: translateX(6px); }
+  .key { position: absolute; top: 20px; right: 20px; font: inherit; font-size: .72rem; padding: 2px 9px; border-radius: 8px;
+         border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--muted); }
+  @media (hover: none) { .key { display: none; } }
+  .ripple { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; pointer-events: none;
+            background: var(--ac); opacity: .35; animation: rip .7s ease-out forwards; }
+  @keyframes rip { to { transform: scale(34); opacity: 0; } }
 
-  .crumb { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; color: var(--muted); }
-  .back { appearance: none; cursor: pointer; font: inherit; color: var(--text); padding: 7px 14px; border-radius: 10px;
+  .crumb { margin-bottom: 18px; }
+  .back { appearance: none; cursor: pointer; font: inherit; color: var(--text); padding: 8px 16px; border-radius: 10px;
           background: rgba(255,255,255,.06); border: 1px solid var(--line); transition: border-color .2s, color .2s; }
   .back:hover, .back:focus-visible { border-color: var(--c1); color: var(--c1); outline: none; }
-  .mini { display: inline-block; margin-top: 20px; color: var(--muted); font-size: .88rem; text-decoration: none; }
-  .mini:hover { color: var(--c1); }
   .foot { margin-top: 34px; max-width: 560px; text-align: center; color: var(--muted); font-size: .8rem; }
+  body.step2 .foot { display: none; }
 
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important;
-                             transition-duration: .01ms !important; }
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   }
 </style>
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <div class="blob a"></div><div class="blob b"></div>
+<div class="spot" aria-hidden="true"></div>
 
 <main class="stage">
-  <header class="hero">
-    <div class="emblem rise" aria-hidden="true">
-      <svg viewBox="0 0 120 120">
-        <circle class="ring" cx="60" cy="60" r="54"/>
-        <circle class="ring r2" cx="60" cy="60" r="42"/>
-        <path class="face" d="M60 26c-14 0-24 11-24 26 0 12 6 22 14 28 3 2 6 4 10 4s7-2 10-4c8-6 14-16 14-28 0-15-10-26-24-26z"/>
-        <circle class="eye" cx="50" cy="52" r="2.6"/><circle class="eye" cx="70" cy="52" r="2.6"/>
-      </svg>
-      <i class="scan"></i>
-    </div>
-    <p class="eyebrow rise" style="--d:.1s">Deepfake detection</p>
-    <h1 class="rise" style="--d:.2s">Image Forensics Research Lab</h1>
-    <p class="sub rise" style="--d:.3s">Choose a pipeline to start analysing media.</p>
-  </header>
+
+  <div class="hero-wrap">
+    <header class="hero">
+      <div class="emblem rise" id="emblem" aria-hidden="true">
+        <div class="float">
+          <svg viewBox="0 0 120 120">
+            <circle class="ring" cx="60" cy="60" r="54"/>
+            <circle class="ring r2" cx="60" cy="60" r="42"/>
+            <path class="face" d="M60 26c-14 0-24 11-24 26 0 12 6 22 14 28 3 2 6 4 10 4s7-2 10-4c8-6 14-16 14-28 0-15-10-26-24-26z"/>
+            <g id="eyes"><circle class="eye" cx="50" cy="52" r="2.6"/><circle class="eye" cx="70" cy="52" r="2.6"/></g>
+          </svg>
+          <i class="scan"></i>
+        </div>
+      </div>
+      <p class="eyebrow rise" style="--d:.1s">Deepfake detection</p>
+      <h1 class="rise" style="--d:.2s">Image Forensics Research Lab</h1>
+      <p class="sub rise" style="--d:.3s">Choose a pipeline to start analysing media.</p>
+    </header>
+  </div>
 
   <div class="steps">
+
     <!-- STEP 1: pipeline -->
     <section class="step active" id="step1" aria-label="Choose a pipeline">
       <div class="cards">
-        <div class="rise" style="--d:.45s">
+        <div class="pop" style="--d:.45s">
           <a class="card normal go" href="{% url 'normal' %}">
+            <kbd class="key">1</kbd>
             <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
             <span class="tag">Without QAOA</span>
             <span class="title">Normal</span>
@@ -152,8 +162,9 @@
             <span class="arrow" aria-hidden="true">&rarr;</span>
           </a>
         </div>
-        <div class="rise" style="--d:.6s">
+        <div class="pop" style="--d:.6s">
           <button class="card quantum" type="button" id="openQuantum" aria-controls="step2">
+            <kbd class="key">2</kbd>
             <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></span>
             <span class="tag">With QAOA</span>
             <span class="title">InceRestV1</span>
@@ -165,32 +176,35 @@
       </div>
     </section>
 
-    <!-- STEP 2: input type for InceRestV1 -->
+    <!-- STEP 2: image or video -->
     <section class="step" id="step2" aria-label="Choose input type" inert aria-hidden="true">
-      <div class="crumb">
-        <button class="back" type="button" id="back">&larr; Back</button>
-        <span>InceRestV1 &middot; choose what to analyse</span>
-      </div>
+      <div class="crumb"><button class="back" type="button" id="back">&larr; Back</button></div>
       <div class="cards">
-        <a class="card img go" href="{% url 'resnet_image_upload' %}">
-          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg></span>
-          <span class="tag">Image</span>
-          <span class="title">Image check</span>
-          <span class="desc">Upload a photo and get a real or fake verdict with confidence.</span>
-          <span class="chips"><b>JPG</b><b>PNG</b><b>WebP</b></span>
-          <span class="arrow" aria-hidden="true">&rarr;</span>
-        </a>
-        <a class="card vid go" href="{% url 'resnet_video_upload' %}">
-          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="M16 10l5-3v10l-5-3z"/></svg></span>
-          <span class="tag">Video</span>
-          <span class="title">Video check</span>
-          <span class="desc">Frames are sampled, faces are scored, and one verdict is given.</span>
-          <span class="chips"><b>MP4</b><b>MOV</b><b>WebM</b></span>
-          <span class="arrow" aria-hidden="true">&rarr;</span>
-        </a>
+        <div class="pop" style="--d:.05s">
+          <a class="card img go" href="{% url 'resnet_image_upload' %}">
+            <kbd class="key">1</kbd>
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg></span>
+            <span class="tag">Image</span>
+            <span class="title">Image check</span>
+            <span class="desc">Upload a photo and get a real or fake verdict with confidence.</span>
+            <span class="chips"><b>JPG</b><b>PNG</b><b>WebP</b></span>
+            <span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+        <div class="pop" style="--d:.15s">
+          <a class="card vid go" href="{% url 'resnet_video_upload' %}">
+            <kbd class="key">2</kbd>
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="M16 10l5-3v10l-5-3z"/></svg></span>
+            <span class="tag">Video</span>
+            <span class="title">Video check</span>
+            <span class="desc">Frames are sampled, faces are scored, and one verdict is given.</span>
+            <span class="chips"><b>MP4</b><b>MOV</b><b>WebM</b></span>
+            <span class="arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
       </div>
-      <a class="mini go" href="{% url 'incerest' %}">Open the QAOA research dashboard (12-feature experiments) &rarr;</a>
     </section>
+
   </div>
 
   <p class="foot rise" style="--d:.8s">Predictions are probabilistic and reflect the data the models were trained on. They are not proof that media is authentic or manipulated.</p>
@@ -199,10 +213,13 @@
 <script>
 (function () {
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var fine = window.matchMedia("(pointer: fine)").matches;
+  var root = document.documentElement;
+  function $(id) { return document.getElementById(id); }
 
-  /* ---------- animated neural-network background ---------- */
-  var c = document.getElementById("bg"), ctx = c.getContext("2d");
-  var w, h, nodes = [], mouse = { x: -999, y: -999 }, raf = null;
+  /* ---------- animated network background ---------- */
+  var c = $("bg"), ctx = c.getContext("2d");
+  var w, h, nodes = [], pulses = [], mouse = { x: -999, y: -999 }, raf = null;
 
   function resize() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -212,8 +229,8 @@
     var n = Math.round(Math.min(90, Math.max(28, (w * h) / 16000)));
     nodes = [];
     for (var i = 0; i < n; i++) {
-      nodes.push({ x: Math.random() * w, y: Math.random() * h,
-                   vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: Math.random() * 1.6 + .6 });
+      var bx = (Math.random() - .5) * .35, by = (Math.random() - .5) * .35;
+      nodes.push({ x: Math.random() * w, y: Math.random() * h, vx: bx, vy: by, bx: bx, by: by, r: Math.random() * 1.6 + .6 });
     }
     if (reduce) draw(false);
   }
@@ -223,9 +240,11 @@
     var i, j, a, b, dx, dy, d, o;
     if (step) {
       for (i = 0; i < nodes.length; i++) {
-        a = nodes[i]; a.x += a.vx; a.y += a.vy;
-        if (a.x < 0 || a.x > w) a.vx *= -1;
-        if (a.y < 0 || a.y > h) a.vy *= -1;
+        a = nodes[i];
+        a.vx += (a.bx - a.vx) * .02; a.vy += (a.by - a.vy) * .02;
+        a.x += a.vx; a.y += a.vy;
+        if (a.x < 0 || a.x > w) { a.vx *= -1; a.bx *= -1; }
+        if (a.y < 0 || a.y > h) { a.vy *= -1; a.by *= -1; }
       }
     }
     ctx.lineWidth = 1;
@@ -248,11 +267,16 @@
       ctx.fillStyle = "rgba(180,205,255,.8)";
       ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 6.283); ctx.fill();
     }
+    for (i = pulses.length - 1; i >= 0; i--) {
+      var p = pulses[i]; p.r += 6; p.a -= .02;
+      if (p.a <= 0) { pulses.splice(i, 1); continue; }
+      ctx.strokeStyle = "rgba(34,211,238," + p.a + ")"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.stroke();
+    }
   }
-
   function loop() { draw(true); raf = requestAnimationFrame(loop); }
+
   window.addEventListener("resize", resize);
-  window.addEventListener("pointermove", function (e) { mouse.x = e.clientX; mouse.y = e.clientY; });
   document.addEventListener("visibilitychange", function () {
     if (reduce) return;
     if (document.hidden) { cancelAnimationFrame(raf); raf = null; } else if (!raf) { loop(); }
@@ -260,8 +284,29 @@
   resize();
   if (!reduce) loop();
 
-  /* ---------- card glow + tilt ---------- */
-  var fine = window.matchMedia("(pointer: fine)").matches;
+  /* click: pulse through the network and push nearby nodes away */
+  window.addEventListener("pointerdown", function (e) {
+    if (reduce) return;
+    pulses.push({ x: e.clientX, y: e.clientY, r: 4, a: .6 });
+    for (var i = 0; i < nodes.length; i++) {
+      var a = nodes[i], dx = a.x - e.clientX, dy = a.y - e.clientY, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (d < 240) { var f = (1 - d / 240) * 4; a.vx += dx / d * f; a.vy += dy / d * f; }
+    }
+  });
+
+  /* ---------- cursor: spotlight + eyes that follow ---------- */
+  var emblem = $("emblem"), eyes = $("eyes"), faceSvg = emblem.querySelector("svg");
+  window.addEventListener("pointermove", function (e) {
+    mouse.x = e.clientX; mouse.y = e.clientY;
+    root.style.setProperty("--sx", e.clientX + "px"); root.style.setProperty("--sy", e.clientY + "px");
+    if (reduce || document.body.classList.contains("step2")) return;
+    var r = emblem.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var dx = e.clientX - cx, dy = e.clientY - cy, d = Math.sqrt(dx * dx + dy * dy) || 1, k = Math.min(d / 180, 1);
+    eyes.style.transform = "translate(" + (dx / d * 3.2 * k) + "px," + (dy / d * 2.4 * k) + "px)";
+    faceSvg.style.transform = "translate(" + (dx / d * 5 * k) + "px," + (dy / d * 5 * k) + "px)";
+  });
+
+  /* ---------- cards: tilt, glow, ripple ---------- */
   document.querySelectorAll(".card").forEach(function (card) {
     card.addEventListener("pointermove", function (e) {
       var r = card.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -274,29 +319,50 @@
     card.addEventListener("pointerleave", function () {
       card.style.setProperty("--rx", "0deg"); card.style.setProperty("--ry", "0deg");
     });
+    card.addEventListener("pointerdown", function (e) {
+      if (reduce) return;
+      var r = card.getBoundingClientRect(), s = document.createElement("span");
+      s.className = "ripple";
+      s.style.left = (e.clientX - r.left) + "px"; s.style.top = (e.clientY - r.top) + "px";
+      card.appendChild(s);
+      setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 750);
+    });
   });
 
   /* ---------- two-step flow ---------- */
-  var s1 = document.getElementById("step1"), s2 = document.getElementById("step2");
+  var s1 = $("step1"), s2 = $("step2");
 
-  function show(to) {
+  function setActive(to) {
     var from = (to === s2) ? s1 : s2;
     from.classList.remove("active"); from.setAttribute("inert", ""); from.setAttribute("aria-hidden", "true");
     to.classList.add("active"); to.removeAttribute("inert"); to.removeAttribute("aria-hidden");
-    history.replaceState(null, "", to === s2 ? "#incerest" : window.location.pathname + window.location.search);
-    setTimeout(function () {
-      var f = to.querySelector("a.card, button.card");
-      if (f) f.focus({ preventScroll: true });
-    }, reduce ? 0 : 320);
+    document.body.classList.toggle("step2", to === s2);
   }
 
-  document.getElementById("openQuantum").addEventListener("click", function () { show(s2); });
-  document.getElementById("back").addEventListener("click", function () { show(s1); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && s2.classList.contains("active")) show(s1); });
-  if (window.location.hash === "#incerest") {
-    s1.classList.remove("active"); s1.setAttribute("inert", ""); s1.setAttribute("aria-hidden", "true");
-    s2.classList.add("active"); s2.removeAttribute("inert"); s2.removeAttribute("aria-hidden");
+  function show(to) {
+    setActive(to);
+    history.replaceState(null, "", to === s2 ? "#incerest" : window.location.pathname + window.location.search);
+    setTimeout(function () {
+      var f = to.querySelector(".card");
+      if (f) f.focus({ preventScroll: true });
+    }, reduce ? 0 : 350);
   }
+
+  $("openQuantum").addEventListener("click", function () { show(s2); });
+  $("back").addEventListener("click", function () { show(s1); });
+  if (window.location.hash === "#incerest") setActive(s2);
+
+  /* keyboard: 1 / 2 choose, Esc goes back */
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Escape" && s2.classList.contains("active")) { show(s1); return; }
+    if (e.key === "1" || e.key === "2") {
+      var active = s2.classList.contains("active") ? s2 : s1;
+      var cards = active.querySelectorAll(".card");
+      var card = cards[Number(e.key) - 1];
+      if (card) card.click();
+    }
+  });
 
   /* ---------- fade out before navigating ---------- */
   document.querySelectorAll("a.go").forEach(function (a) {
