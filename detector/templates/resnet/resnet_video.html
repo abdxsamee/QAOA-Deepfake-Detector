@@ -2,7 +2,7 @@
 {% block title %}InceRestV1 · Video Check{% endblock %}
 {% block eyebrow %}InceRestV1 &middot; video{% endblock %}
 {% block heading %}Video Check{% endblock %}
-{% block sub %}Frames are sampled across the video, faces are scored, and the results are combined into one verdict.{% endblock %}
+{% block sub %}Frames are sampled across the video, faces are scored, and the votes are combined into one verdict.{% endblock %}
 
 {% block content %}
 <section class="panel rise" style="--d:.2s">
@@ -34,7 +34,11 @@
   <div class="result">
     <div class="verdict">
       <span class="badge {{ result.label }}">{{ result.label|upper }}</span>
-      <span class="conf">{{ result.confidence_pct }}% confidence</span>
+      {% if result.label == "uncertain" %}
+      <span class="conf">Frames disagree, so this result is inconclusive.</span>
+      {% else %}
+      <span class="conf">{{ result.confidence_pct }}% of frames agree</span>
+      {% endif %}
     </div>
     <div>
       <div class="bar-row"><span>Real</span><div class="bar real"><i style="width: {{ result.real_pct }}%"></i></div><b>{{ result.real_pct }}%</b></div>
@@ -68,8 +72,7 @@
   {% endif %}
 </div>
 {% endif %}
-
-<p class="note">Predictions are probabilistic and based on face crops from sampled frames. They are not proof that a video is authentic or manipulated.</p>
+<p class="note">Predictions are probabilistic and based on face crops from sampled frames. When the frames disagree, the result is shown as uncertain. They are not proof that a video is authentic or manipulated.</p>
 {% endblock %}
 
 {% block scripts %}

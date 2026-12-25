@@ -73,7 +73,10 @@ def api_predict(request):
         return JsonResponse({"error": "Could not analyze image."}, status=500)
     return JsonResponse(result)
 
+
+# ----------------------------------------------------------------------------- video
 MAX_FRAMES = 16
+REAL_SHARE, FAKE_SHARE = 0.2, 0.8   # share of frames voting fake: <= REAL_SHARE real, >= FAKE_SHARE fake, else uncertain
 
 
 def _thumb(image):
@@ -82,6 +85,7 @@ def _thumb(image):
     buf = io.BytesIO()
     t.save(buf, format="JPEG", quality=80)
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
 
 _FACE = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
 
@@ -103,7 +107,7 @@ def _crop_face(bgr, margin=0.3):
 
 
 def _analyze_video(uploaded, max_frames=MAX_FRAMES):
-    """Sample frames evenly, classify each, and combine into one verdict."""
+    """Sample frames evenly, classify each face crop, and combine the votes into one verdict."""
     suffix = os.path.splitext(uploaded.name)[1].lower() or ".mp4"
     tmp_path, cap = None, None
     try:
@@ -131,6 +135,9 @@ def _analyze_video(uploaded, max_frames=MAX_FRAMES):
             crop = _crop_face(bgr)
             if crop is None:
                 continue                      # skip frames with no face
+            ok2, buf = cv2.imencode(".jpg", crop)   # training frames were JPEG files
+            if ok2:
+                crop = cv2.imdecode(buf, cv2.IMREAD_COLOR)
             image = Image.fromarray(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB))
             r = predictor.predict(image)
             frames.append({
@@ -148,16 +155,20 @@ def _analyze_video(uploaded, max_frames=MAX_FRAMES):
             os.remove(tmp_path)
 
     probs = np.array([f["prob_fake"] for f in frames])
-    median_fake = float(np.median(probs))
-    share_fake = float(np.mean(probs > 0.5))
-    is_fake = share_fake >= 0.5 and median_fake >= 0.5
-    score = median_fake if is_fake else 1 - median_fake
+    share_fake = float(np.mean(probs > 0.5))          # fraction of frames voting fake
+    if share_fake >= FAKE_SHARE:
+        label = "fake"
+    elif share_fake <= REAL_SHARE:
+        label = "real"
+    else:
+        label = "uncertain"
+    agree = share_fake if label == "fake" else 1 - share_fake
 
     return {
-        "label": "fake" if is_fake else "real",
-        "confidence_pct": round(score * 100, 1),
-        "fake_pct": round(median_fake * 100, 1),
-        "real_pct": round((1 - median_fake) * 100, 1),
+        "label": label,
+        "confidence_pct": round(agree * 100, 1),
+        "fake_pct": round(share_fake * 100, 1),
+        "real_pct": round((1 - share_fake) * 100, 1),
         "frames_analyzed": len(frames),
         "fake_frames": int((probs > 0.5).sum()),
         "duration": round(total / fps, 1) if fps else None,
